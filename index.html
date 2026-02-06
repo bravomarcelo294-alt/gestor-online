@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Gestor de Proyectos</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: #e5e7eb;
+    margin: 0;
+}
+
+header, footer {
+    background: #020617;
+    text-align: center;
+    padding: 15px;
+}
+
+main {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+
+.card {
+    background: #1e293b;
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+input, textarea, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    border-radius: 8px;
+    border: none;
+    font-size: 15px;
+}
+
+input, textarea {
+    background: #334155;
+    color: white;
+}
+
+button {
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn {
+    background: #22c55e;
+}
+.btn:hover { background: #16a34a; }
+
+.btn-azul {
+    background: #38bdf8;
+}
+.btn-azul:hover { background: #0ea5e9; }
+
+.btn-rojo {
+    background: #ef4444;
+}
+.btn-rojo:hover { background: #dc2626; }
+
+.proyecto {
+    border-bottom: 1px solid #334155;
+    padding: 10px 0;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🚀 Gestor de Proyectos</h1>
+</header>
+
+<main>
+
+<!-- LOGIN -->
+<div class="card" id="login">
+    <h2>🔐 Iniciar sesión</h2>
+    <input id="user" placeholder="Usuario">
+    <input id="pass" type="password" placeholder="Contraseña">
+    <button class="btn" onclick="login()">Entrar</button>
+    <button class="btn-azul" onclick="registrar()">Registrar</button>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+
+    <div class="card">
+        <h2 id="titulo">➕ Nuevo proyecto</h2>
+        <input id="nombre" placeholder="Nombre del proyecto">
+        <textarea id="descripcion" placeholder="Descripción"></textarea>
+        <input id="fecha" type="date">
+        <input id="participantes" placeholder="Participantes (separados por coma)">
+        <button class="btn" onclick="guardarProyecto()">Guardar</button>
+    </div>
+
+    <div class="card">
+        <h2>📂 Mis proyectos</h2>
+        <div id="lista"></div>
+    </div>
+
+    <button class="btn-rojo" onclick="logout()">Cerrar sesión</button>
+</div>
+
+</main>
+
+<footer>
+    💻 Hecha por Marcelo
+</footer>
+
+<script>
+let usuarios = JSON.parse(localStorage.getItem("usuarios")) || {};
+let usuarioActual = null;
+let editIndex = null;
+
+// ---------- USUARIOS ----------
+function registrar() {
+    const u = user.value.trim();
+    const p = pass.value;
+
+    if (!u || !p) {
+        alert("Completa usuario y contraseña");
+        return;
+    }
+
+    if (usuarios[u]) {
+        alert("Ese usuario ya existe");
+        return;
+    }
+
+    usuarios[u] = { password: p, proyectos: [] };
+    localStorage.setItem("usuarios", JSON.stringify(usuarios));
+    alert("Usuario registrado, ahora inicia sesión");
+}
+
+function login() {
+    const u = user.value.trim();
+    const p = pass.value;
+
+    if (!usuarios[u] || usuarios[u].password !== p) {
+        alert("Usuario o contraseña incorrectos");
+        return;
+    }
+
+    usuarioActual = u;
+    loginView(false);
+    mostrar();
+}
+
+function logout() {
+    usuarioActual = null;
+    editIndex = null;
+    loginView(true);
+}
+
+function loginView(showLogin) {
+    document.getElementById("login").style.display = showLogin ? "block" : "none";
+    document.getElementById("app").style.display = showLogin ? "none" : "block";
+}
+
+// ---------- PROYECTOS ----------
+function guardarProyecto() {
+    const nombre = document.getElementById("nombre").value.trim();
+    const descripcion = document.getElementById("descripcion").value.trim();
+    const fecha = document.getElementById("fecha").value;
+    const participantes = document.getElementById("participantes").value
+        .split(",")
+        .map(p => p.trim())
+        .filter(p => p);
+
+    if (!nombre || !descripcion || !fecha) {
+        alert("Completa los campos importantes");
+        return;
+    }
+
+    const proyecto = { nombre, descripcion, fecha, participantes };
+    const lista = usuarios[usuarioActual].proyectos;
+
+    if (editIndex === null) {
+        lista.push(proyecto);
+    } else {
+        lista[editIndex] = proyecto;
+        editIndex = null;
+        document.getElementById("titulo").innerText = "➕ Nuevo proyecto";
+    }
+
+    localStorage.setItem("usuarios", JSON.stringify(usuarios));
+    limpiar();
+    mostrar();
+}
+
+function mostrar() {
+    const cont = document.getElementById("lista");
+    cont.innerHTML = "";
+
+    usuarios[usuarioActual].proyectos.forEach((p, i) => {
+        const div = document.createElement("div");
+        div.className = "proyecto";
+        div.innerHTML = `
+            <strong>📌 ${p.nombre}</strong><br>
+            📝 ${p.descripcion}<br>
+            📅 ${p.fecha}<br>
+            👥 ${p.participantes.join(", ") || "Sin participantes"}<br>
+            <button class="btn-azul" onclick="editar(${i})">Editar</button>
+            <button class="btn-rojo" onclick="borrar(${i})">Borrar</button>
+        `;
+        cont.appendChild(div);
+    });
+}
+
+function editar(i) {
+    const p = usuarios[usuarioActual].proyectos[i];
+    nombre.value = p.nombre;
+    descripcion.value = p.descripcion;
+    fecha.value = p.fecha;
+    participantes.value = p.participantes.join(", ");
+    editIndex = i;
+    document.getElementById("titulo").innerText = "✏️ Editar proyecto";
+}
+
+function borrar(i) {
+    if (!confirm("¿Borrar proyecto?")) return;
+    usuarios[usuarioActual].proyectos.splice(i, 1);
+    localStorage.setItem("usuarios", JSON.stringify(usuarios));
+    mostrar();
+}
+
+function limpiar() {
+    nombre.value = "";
+    descripcion.value = "";
+    fecha.value = "";
+    participantes.value = "";
+}
+</script>
+
+</body>
+</html>
